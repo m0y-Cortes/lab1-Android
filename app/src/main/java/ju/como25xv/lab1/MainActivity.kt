@@ -62,32 +62,60 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) { }
-                MyApp()
+                ToDoApp()
             }
         }
     }
 }
 @Composable
-fun MyApp(
-    modifier: Modifier = Modifier,
-) {
-    ListScreen()
+fun ToDoApp() {
+    val navController = rememberNavController()
+    val repository = remember { ToDoRepository() }
 
-    /*val navController = rememberNavController()
-    NavHost(
-        navController = navController,
-        startDestination = Routes.ListScreen
-    ) {
-        composable(Routes.ListScreen) {
-            ListScreen()
+    NavHost(navController = navController, startDestination = "browse") {
+        composable("browse") {
+            BrowseToDoScreen(
+                repository = repository,
+                onViewToDo = { id -> navController.navigate("view/$id") },
+                onCreateToDo = { navController.navigate("create") }
+            )
         }
-        composable(
-            route = Routes.TaskScreen,
-            arguments = listOf()
-            ) {
-                TaskScreen(task = "placeholder")
+        composable("view/{todoId}") { backStackEntry ->
+            val todoId = backStackEntry.arguments?.getString("todoId")?.toIntOrNull()
+            todoId?.let { id ->
+                ViewToDoScreen(
+                    repository = repository,
+                    todoId = id,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("edit/$id") },
+                    onDelete = {
+                        repository.deleteToDo(id)
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
-    }*/
+        composable("create") {
+            CreateToDoScreen(
+                repository = repository,
+                onBack = { navController.popBackStack() },
+                onSave = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable("edit/{todoId}") { backStackEntry ->
+            val todoId = backStackEntry.arguments?.getString("todoId")?.toIntOrNull()
+            todoId?.let { id ->
+                EditToDoScreen(
+                    repository = repository,
+                    todoId = id,
+                    onBack = { navController.popBackStack() },
+                    onSave = { navController.popBackStack() }
+                )
+            }
+        }
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
@@ -98,6 +126,6 @@ fun MyAppPreview() {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) { }
-        MyApp()
+        ToDoApp()
     }
 }
